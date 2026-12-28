@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snowglobe Butler — a personal agent on a Sprite</title>
+<style>
+/* Deliberately, gloriously tacky: this butler wears the ugliest sweater in the snow globe. */
+body{margin:0;font-family:Georgia,serif;color:#fff8e7;
+background:repeating-linear-gradient(45deg,#7a0c0c 0 40px,#0c5a2a 40px 80px,#7a0c0c 80px 120px)}
+.wrap{max-width:760px;margin:0 auto;padding:20px}
+h1{font-size:42px;text-shadow:3px 3px 0 #0c5a2a,-2px -2px 0 #c9a227;margin:8px 0}
+.band{background:#0c5a2a;border:6px dashed #ffd700;border-radius:18px;padding:16px;margin:14px 0;
+box-shadow:0 0 0 6px #7a0c0c,0 10px 30px rgba(0,0,0,.5)}
+.band.red{background:#7a0c0c}
+#chat{height:320px;overflow:auto;background:rgba(0,0,0,.35);border-radius:12px;padding:12px;white-space:pre-wrap}
+.me{color:#ffe27a}.bot{color:#b8ffd0}
+input{width:72%;padding:12px;border-radius:10px;border:3px solid #ffd700;font-size:16px}
+button{padding:12px 18px;border-radius:10px;border:3px solid #fff;background:#c9a227;font-weight:bold;cursor:pointer}
+.snow{position:fixed;top:-10px;pointer-events:none;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+small{opacity:.9}
+</style></head><body><div class="wrap">
+<h1>🎄 Snowglobe Butler 🧦</h1>
+<p>A personal agent that lives on a Fly.io <b>Sprite</b>. It keeps your tasks &amp; notes on the Sprite's persistent disk,
+and checks your GitHub through a <b>Sprites connector</b> — the token never enters the snow globe.</p>
+<div class="band"><div id="chat">Ask for a "brief", or type "help".</div>
+<p><input id="in" placeholder='brief / add task: … / note: …' autofocus>
+<button id="go">Ask the butler</button></p>
+<small id="mode"></small></div>
+<div class="band red"><b>Why a Sprite?</b> It sleeps when nobody's home (the bill goes to zero),
+wakes remembering everything, and the GitHub credential stays outside — prompt-inject me all you like, there is no key in here to steal.</div>
+</div>
+<script>
+const chat=document.getElementById('chat'),inp=document.getElementById('in');
+for(let i=0;i<40;i++){const s=document.createElement('div');s.className='snow';s.textContent='❄';
+s.style.left=Math.random()*100+'vw';s.style.animationDuration=(4+Math.random()*6)+'s';
+s.style.animationDelay=(-Math.random()*6)+'s';document.body.appendChild(s)}
+async function ask(){
+ const c=inp.value.trim();if(!c)return;inp.value='';
+ chat.innerHTML+='\n<span class="me">You: '+c.replace(/</g,'&lt;')+'</span>';
+ const r=await fetch('/api/command',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({command:c})});
+ const j=await r.json();
+ chat.innerHTML+='\n<span class="bot">Butler: '+(j.reply||j.error).replace(/</g,'&lt;')+'</span>';
+ chat.scrollTop=chat.scrollHeight;
+}
+document.getElementById('go').onclick=ask;
+inp.addEventListener('keydown',e=>{if(e.key==='Enter')ask()});
+fetch('/api/brief').then(r=>r.json()).then(j=>{
+ document.getElementById('mode').textContent=j.mode==='live'
+  ?'🟢 Live: GitHub via Sprites connector gateway.'
+  :'🟡 Demo mode: no Sprite gateway reachable here — showing sample GitHub data. Deploy on a Sprite + grant the GitHub connector for live data.';
+ chat.innerHTML='<span class="bot">Butler: '+j.text.replace(/</g,'&lt;')+'</span>';
+});
+</script></body></html>
